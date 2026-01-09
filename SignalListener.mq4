@@ -4,12 +4,18 @@
 input string SignalFileName    = "signal.txt";       // File to watch in Common/Files
 input string BaseTemplateName  = "Base.tpl";         // Source template in MQL4/Files
 input string TargetTemplateName= "RecoveryStrategy.tpl"; // Target template to create and apply
+input long   TargetChartID     = 0;                  // Specific Chart ID to target (0 = Auto)
 input bool   SystemEnabled     = true;               // Set to false to PAUSE the listener
 
 int OnInit()
   {
    MathSrand(GetTickCount()); 
    Print("SignalListener started. I will apply updates to the OTHER chart.");
+   
+   if(TargetChartID > 0)
+     {
+      Print("Targeting Specific Chart ID: ", TargetChartID);
+     }
    
    // SELF-TEST: Check if we can see Base.tpl
    if(!FileIsExist(BaseTemplateName))
@@ -20,6 +26,9 @@ int OnInit()
      {
       Print("OK: Found ", BaseTemplateName, " in MQL4/Files.");
      }
+
+   // FIX: Clear any stale signal so we don't trade immediately on restart
+   ResetSignalFile();
      
    return(INIT_SUCCEEDED);
   }
@@ -50,19 +59,38 @@ void OnTick()
    ResetSignalFile();
 
    // 4. Find Target Chart
-   long myID = ChartID();
-   long targetID = ChartFirst();
-   
-   while(targetID >= 0)
-     {
-      if(targetID != myID) break; 
-      targetID = ChartNext(targetID);
-     }
+   long targetID = -1;
 
-   if(targetID < 0 || targetID == myID)
+   if(TargetChartID > 0)
      {
-      Print("Error: No other chart found!");
-      return;
+      // Direct Targeting
+      if(ChartSymbol(TargetChartID) != "") // Check if chart exists
+        {
+         targetID = TargetChartID;
+        }
+      else
+        {
+         Print("Error: TargetChartID ", TargetChartID, " not found!");
+         return;
+        }
+     }
+   else
+     {
+      // Auto-Detect (Legacy)
+      long myID = ChartID();
+      targetID = ChartFirst();
+      
+      while(targetID >= 0)
+        {
+         if(targetID != myID) break; 
+         targetID = ChartNext(targetID);
+        }
+
+      if(targetID < 0 || targetID == myID)
+        {
+         Print("Error: No other chart found!");
+         return;
+        }
      }
 
    // 5. Apply
