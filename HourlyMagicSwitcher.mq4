@@ -204,31 +204,18 @@ string PatchMagicNumber(string content)
       hasCR = true;
      }
 
-   // --- LOGIC: Date Based Sequence (DDMMYYNN) ---
-   // This ensures uniqueness and traceability
-   string dateStr = TimeToString(TimeCurrent(), TIME_DATE); // YYYY.MM.DD
-   string day   = StringSubstr(dateStr, 8, 2);
-   string month = StringSubstr(dateStr, 5, 2);
-   string year  = StringSubstr(dateStr, 2, 2); // 2025 -> 25
+   // --- LOGIC: Date + Time (YYYYMMDDHH) ---
+   // Example: 2026010903 (Jan 9, 2026, 03:00)
+   // Fits in int32 (Max 2,147,483,647) until year 2147.
    
-   string prefix = day + month + year; // e.g. 311225
+   datetime now = TimeCurrent();
+   int y = TimeYear(now);
+   int m = TimeMonth(now);
+   int d = TimeDay(now);
+   int h = TimeHour(now);
    
-   // Get/Update Counter from Global Variable
-   string gvName = "MagicCounter_" + prefix;
-   double count = 1;
-   
-   if(GlobalVariableCheck(gvName))
-     {
-      count = GlobalVariableGet(gvName) + 1;
-     }
-   GlobalVariableSet(gvName, count); // Save for next time
-   
-   // Format: DDMMYYNN (e.g. 31122501)
-   string countStr = IntegerToString((int)count);
-   if(count < 10) countStr = "0" + countStr;
-   
-   string newMagicStr = prefix + countStr;
-   Print("Patching: Generated Date-Based Magic: ", newMagicStr);
+   string newMagicStr = StringFormat("%04d%02d%02d%02d", y, m, d, h);
+   Print("Patching: Generated Date-Time Magic: ", newMagicStr);
    
    // -------------------------------------------------
    
